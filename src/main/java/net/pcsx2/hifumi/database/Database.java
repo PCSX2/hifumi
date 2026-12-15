@@ -19,6 +19,7 @@ import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.Message.Attachment;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.automod.AutoModResponse;
+import net.dv8tion.jda.api.entities.channel.unions.GuildMessageChannelUnion;
 import net.dv8tion.jda.api.events.automod.AutoModExecutionEvent;
 import net.dv8tion.jda.api.events.guild.GuildBanEvent;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberJoinEvent;
@@ -1313,7 +1314,14 @@ public class Database {
                         ON CONFLICT (message_id) DO NOTHING;
                         """)) {
                     insertMessage.setLong(1, event.getMessageIdLong());
-                    insertMessage.setLong(2, event.getChannel().getIdLong());
+                    GuildMessageChannelUnion channel = event.getChannel();
+                    
+                    if (channel != null) {
+                        insertMessage.setLong(2, channel.getIdLong());
+                    } else {
+                        insertMessage.setNull(2, Types.BIGINT);
+                    }
+                    
                     insertMessage.setLong(3, user.getIdLong());
                     insertMessage.executeUpdate();
         

@@ -1308,56 +1308,58 @@ public class Database {
                 insertUser.setString(3, user.getName());
                 insertUser.executeUpdate();
     
-                try (PreparedStatement insertMessage = wConn.prepareStatement("""
-                        INSERT INTO message (message_id, fk_channel, fk_user)
-                        VALUES (?, ?, ?)
-                        ON CONFLICT (message_id) DO NOTHING;
-                        """)) {
-                    insertMessage.setLong(1, event.getMessageIdLong());
-                    GuildMessageChannelUnion channel = event.getChannel();
-                    
-                    if (channel != null) {
-                        insertMessage.setLong(2, channel.getIdLong());
-                    } else {
-                        insertMessage.setNull(2, Types.BIGINT);
-                    }
-                    
-                    insertMessage.setLong(3, user.getIdLong());
-                    insertMessage.executeUpdate();
-        
-                    try (PreparedStatement insertAutoModEvent = wConn.prepareStatement("""
-                            INSERT INTO automod_event (fk_user, fk_message, fk_channel, alert_message_id, rule_id, timestamp, trigger, content, matched_content, matched_keyword, response_type)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                if (event.getChannel() != null) {
+                    try (PreparedStatement insertMessage = wConn.prepareStatement("""
+                            INSERT INTO message (message_id, fk_channel, fk_user)
+                            VALUES (?, ?, ?)
+                            ON CONFLICT (message_id) DO NOTHING;
                             """)) {
-                        insertAutoModEvent.setLong(1, event.getUserIdLong());
+                        insertMessage.setLong(1, event.getMessageIdLong());
+                        GuildMessageChannelUnion channel = event.getChannel();
                         
-                        if (event.getMessageIdLong() != 0) {
-                            insertAutoModEvent.setLong(2, event.getMessageIdLong());
+                        if (channel != null) {
+                            insertMessage.setLong(2, channel.getIdLong());
                         } else {
-                            insertAutoModEvent.setNull(2, Types.BIGINT);
+                            insertMessage.setNull(2, Types.BIGINT);
                         }
                         
-                        if (event.getChannel() != null) {
-                            insertAutoModEvent.setLong(3, event.getChannel().getIdLong());
-                        } else {
-                            insertAutoModEvent.setNull(3, Types.BIGINT);
-                        }
-                        
-                        if (event.getAlertMessageIdLong() != 0) {
-                            insertAutoModEvent.setLong(4, event.getAlertMessageIdLong());
-                        } else {
-                            insertAutoModEvent.setNull(4, Types.BIGINT);
-                        }
-            
-                        insertAutoModEvent.setLong(5, event.getRuleIdLong());
-                        insertAutoModEvent.setLong(6, time.toEpochSecond());
-                        insertAutoModEvent.setString(7, event.getTriggerType().toString());
-                        insertAutoModEvent.setString(8, event.getContent());
-                        insertAutoModEvent.setString(9, event.getMatchedContent());
-                        insertAutoModEvent.setString(10, event.getMatchedKeyword());
-                        insertAutoModEvent.setString(11, event.getResponse().getType().toString());
-                        insertAutoModEvent.executeUpdate();
+                        insertMessage.setLong(3, user.getIdLong());
+                        insertMessage.executeUpdate();
                     }
+                }
+                
+                try (PreparedStatement insertAutoModEvent = wConn.prepareStatement("""
+                        INSERT INTO automod_event (fk_user, fk_message, fk_channel, alert_message_id, rule_id, timestamp, trigger, content, matched_content, matched_keyword, response_type)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                        """)) {
+                    insertAutoModEvent.setLong(1, event.getUserIdLong());
+                    
+                    if (event.getMessageIdLong() != 0) {
+                        insertAutoModEvent.setLong(2, event.getMessageIdLong());
+                    } else {
+                        insertAutoModEvent.setNull(2, Types.BIGINT);
+                    }
+                    
+                    if (event.getChannel() != null) {
+                        insertAutoModEvent.setLong(3, event.getChannel().getIdLong());
+                    } else {
+                        insertAutoModEvent.setNull(3, Types.BIGINT);
+                    }
+                    
+                    if (event.getAlertMessageIdLong() != 0) {
+                        insertAutoModEvent.setLong(4, event.getAlertMessageIdLong());
+                    } else {
+                        insertAutoModEvent.setNull(4, Types.BIGINT);
+                    }
+        
+                    insertAutoModEvent.setLong(5, event.getRuleIdLong());
+                    insertAutoModEvent.setLong(6, time.toEpochSecond());
+                    insertAutoModEvent.setString(7, event.getTriggerType().toString());
+                    insertAutoModEvent.setString(8, event.getContent());
+                    insertAutoModEvent.setString(9, event.getMatchedContent());
+                    insertAutoModEvent.setString(10, event.getMatchedKeyword());
+                    insertAutoModEvent.setString(11, event.getResponse().getType().toString());
+                    insertAutoModEvent.executeUpdate();
                 }
             } catch (SQLException e) {
                  Messaging.logException("Database", "insertAutoModEvent", e);

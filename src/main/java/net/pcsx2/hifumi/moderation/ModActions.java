@@ -24,6 +24,8 @@ import net.pcsx2.hifumi.util.Messaging;
 public class ModActions {
 
     private static final String BOT_FOOTER = "Don't know why you are receiving this message? Please check that your Discord account is secure, someone might be using your account as a spam bot.";
+    
+    public static final String SOFT_BAN_REASON = "!!HifumiSoftBan!!"; 
 
     public static void deleteMessagesMatchingSince(Message message, long timestamp) {
         ArrayList<MessageObject> duplicates = Database.getIdenticalMessagesSinceTime(message.getAuthor().getIdLong(), message.getContentRaw(), timestamp);
@@ -115,7 +117,7 @@ public class ModActions {
                 Log.info("Kick and notify sending dm");
                 Messaging.sendPrivateMessageEmbed(member.getUser(), eb.build());
                 Log.info("Kick and notify kicking user");
-                member.ban(60, TimeUnit.MINUTES).complete();
+                member.ban(60, TimeUnit.MINUTES).reason(ModActions.SOFT_BAN_REASON).complete();
                 server.unban(memberAsUser).complete();
                 Log.info("Kick and notify returning true");
                 return true;

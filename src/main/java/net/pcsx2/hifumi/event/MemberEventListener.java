@@ -9,7 +9,9 @@ import java.util.ArrayList;
 import java.util.Optional;
 
 import net.dv8tion.jda.api.EmbedBuilder;
+import net.dv8tion.jda.api.entities.Guild.Ban;
 import net.dv8tion.jda.api.entities.Role;
+import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.events.guild.GuildBanEvent;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberJoinEvent;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberRemoveEvent;
@@ -19,6 +21,7 @@ import net.pcsx2.hifumi.HifumiBot;
 import net.pcsx2.hifumi.database.Database;
 import net.pcsx2.hifumi.database.objects.MemberEventObject;
 import net.pcsx2.hifumi.database.objects.WarezEventObject;
+import net.pcsx2.hifumi.moderation.ModActions;
 import net.pcsx2.hifumi.util.Messaging;
 
 public class MemberEventListener extends ListenerAdapter {
@@ -80,6 +83,20 @@ public class MemberEventListener extends ListenerAdapter {
     public void onGuildBan(GuildBanEvent event) {
         HifumiBot.getSelf().getScheduler().runOnce(() -> {
             OffsetDateTime time = OffsetDateTime.now();
+            
+            // If was a soft ban, do not log or store
+            User user = event.getUser();
+            
+            try {
+                Ban ban = event.getGuild().retrieveBan(user).complete();
+                
+                if (ban == null || ban.getReason() == null || ban.getReason().equals(ModActions.SOFT_BAN_REASON)) {
+                    return;
+                }
+            } catch (Exception e) {
+                return;
+            }
+            
             // Store user and leave records
             Database.insertMemberBanEvent(event, time);
             EventLogging.logGuildBanEvent(event);

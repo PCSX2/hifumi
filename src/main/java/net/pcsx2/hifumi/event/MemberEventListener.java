@@ -90,10 +90,13 @@ public class MemberEventListener extends ListenerAdapter {
             try {
                 Ban ban = event.getGuild().retrieveBan(user).complete();
                 
-                if (ban == null || ban.getReason() == null || ban.getReason().equals(ModActions.SOFT_BAN_REASON)) {
+                // If ban is already revoked and showing as null, or if the ban exists and has Hifumi's special reason,
+                // then don't log.
+                if (ban == null || (ban.getReason() != null && ban.getReason().equals(ModActions.SOFT_BAN_REASON))) {
                     return;
                 }
             } catch (Exception e) {
+                Messaging.logException(e);
                 return;
             }
             
